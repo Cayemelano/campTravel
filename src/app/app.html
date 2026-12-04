@@ -1,0 +1,565 @@
+<header class="cabecera">
+  <div class="contenedor cabecera__interior">
+    <a class="marca" href="#inicio">
+      <span class="marca__emblema" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path [attr.d]="iconosPernocta.camping" /></svg>
+      </span>
+      <span>
+        <strong>campTravel</strong>
+        <small>Región de Murcia y alrededores</small>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="#explorar">Mapa</a>
+      <a href="#vivac">Vivac</a>
+      <a href="#estrellas">Cielo nocturno</a>
+      <a href="#normativa">Normativa</a>
+    </nav>
+  </div>
+</header>
+
+<section class="portada" id="inicio">
+  <div class="contenedor portada__interior">
+    <p class="antetitulo">Guía de acampada · {{ anio }}</p>
+    <h1>Once escapadas para dormir<br />en camping, refugio o al raso</h1>
+    <p class="portada__texto">
+      Campings y sierras para hacer vivac en la Región de Murcia y su entorno, elegidos por lo que tienen cerca: una
+      cascada, un cañón, una cumbre o el cielo más oscuro de la región. Cada destino trae sus rutas, su vídeo y lo que
+      dice la ley para dormir allí.
+    </p>
+    <div class="cifras">
+      <div><strong>{{ estadisticas.campings }}</strong><span>campings</span></div>
+      <div><strong>{{ estadisticas.zonasVivac }}</strong><span>zonas de vivac</span></div>
+      <div><strong>{{ estadisticas.destinos }}</strong><span>destinos</span></div>
+      <div><strong>{{ estadisticas.rutas }}</strong><span>rutas</span></div>
+    </div>
+    <div class="portada__acciones">
+      <a class="boton boton--claro" href="#explorar">Ver el mapa</a>
+      <a class="boton boton--contorno" href="#vivac">☾ Dónde hacer vivac</a>
+      <a class="boton boton--contorno" href="#estrellas">✦ Ver las estrellas en Inazares</a>
+    </div>
+  </div>
+</section>
+
+<main id="explorar" class="contenedor explorar">
+  <header class="seccion-cabecera">
+    <p class="antetitulo antetitulo--oscuro">Mapa</p>
+    <h2>Dónde dormir y qué hacer allí</h2>
+  </header>
+
+  <div class="filtros">
+    <label class="buscador">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" /></svg>
+      <input
+        type="search"
+        placeholder="Buscar destino, ruta o municipio…"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)"
+      />
+    </label>
+
+    <select class="selector" [value]="provincia()" (change)="provincia.set($any($event.target).value)" aria-label="Provincia">
+      <option value="todas">Todas las provincias</option>
+      @for (p of provincias; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+
+    <div class="chips chips--capas" role="group" aria-label="Qué mostrar en el mapa">
+      @for (c of capasLista; track c.id) {
+        <button
+          type="button"
+          class="chip chip--capa"
+          [class.chip--activo]="capasElegidas().has(c.id)"
+          [attr.aria-pressed]="capasElegidas().has(c.id)"
+          [style.--c]="c.color"
+          (click)="alternarCapa(c.id)"
+        >
+          <span class="chip__icono">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="c.icono" />
+            </svg>
+          </span>
+          {{ c.etiqueta }}
+        </button>
+      }
+    </div>
+
+    <div class="chips" role="group" aria-label="Motivo del viaje">
+      @for (m of motivosLista; track m) {
+        <button
+          type="button"
+          class="chip"
+          [class.chip--activo]="motivosElegidos().has(m)"
+          [style.--c]="motivos[m].color"
+          [attr.aria-pressed]="motivosElegidos().has(m)"
+          (click)="alternarMotivo(m)"
+        >
+          <span class="chip__icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="motivos[m].icono" /></svg></span>
+          {{ motivos[m].etiqueta }}
+        </button>
+      }
+      <button type="button" class="limpiar" [disabled]="!hayFiltros()" (click)="restablecer()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6 6.4 5Z" /></svg>
+        Limpiar filtros
+      </button>
+    </div>
+  </div>
+
+  <div class="explorador">
+    <aside class="panel" #panel>
+      @if (seleccionado(); as s) {
+        @if (punto(); as p) {
+          <section class="punto punto--{{ p.tipo }}" aria-label="Lo que has pulsado en el mapa">
+            <button type="button" class="volver" (click)="cerrar()">← Volver a los destinos</button>
+            @if (p.tipo === 'camping') {
+              <div class="ficha__cabecera">
+                <span class="insignia" [style.--c]="colorCamping">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.camping" /></svg>
+                </span>
+                <div>
+                  <span class="etiqueta" [style.--c]="colorCamping">Camping · {{ p.camping.municipio }}</span>
+                  <h2>{{ p.camping.nombre }}</h2>
+                </div>
+              </div>
+              @if (p.camping.video; as v) {
+                <app-video-corto [video]="v" clave="punto" [(activo)]="videoActivo" />
+              } @else {
+                <app-vista-aerea [coords]="p.camping.coords" [nombre]="p.camping.nombre" />
+              }
+              <p class="punto__descripcion">{{ p.camping.descripcion }}</p>
+              <span class="permiso permiso--si">{{ permisos.reserva.etiqueta }}</span>
+              <div class="punto__acciones">
+                <a class="boton boton--principal" [href]="p.camping.web.url" target="_blank" rel="noopener">
+                  {{ p.camping.web.titulo.includes(' · ') ? 'Ficha en ' + p.camping.web.titulo.split(' · ')[0] : 'Web y reservas' }}
+                </a>
+              </div>
+            } @else if (p.tipo === 'refugio') {
+              <div class="ficha__cabecera">
+                <span class="insignia" [style.--c]="colorRefugio">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.refugio" /></svg>
+                </span>
+                <div>
+                  <span class="etiqueta" [style.--c]="colorRefugio">Refugio libre · {{ p.refugio.municipio }} · {{ p.refugio.altitud }}</span>
+                  <h2>{{ p.refugio.nombre }}</h2>
+                </div>
+              </div>
+              @if (p.refugio.video; as v) {
+                <app-video-corto [video]="v" clave="punto" [(activo)]="videoActivo" />
+              } @else {
+                <app-vista-aerea [coords]="p.refugio.coords" [nombre]="p.refugio.nombre" />
+              }
+              <p class="punto__descripcion">{{ p.refugio.descripcion }}</p>
+              <span class="permiso permiso--{{ permisos[p.refugio.permiso].tono }}">{{ permisos[p.refugio.permiso].etiqueta }}</span>
+              <p class="punto__condiciones"><b>Antes de ir:</b> {{ p.refugio.condiciones }}</p>
+              <p class="punto__nota"><a [href]="p.refugio.fuente.url" target="_blank" rel="noopener">{{ p.refugio.fuente.titulo }}</a></p>
+            } @else {
+              <div class="ficha__cabecera">
+                <span class="insignia insignia--vivac" [style.--c]="colorVivac">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.vivac" /></svg>
+                </span>
+                <div>
+                  <span class="etiqueta" [style.--c]="colorVivac">Zona de vivac · {{ p.zona.comunidad }}</span>
+                  <h2>{{ p.zona.nombre }}</h2>
+                </div>
+              </div>
+              <app-video-corto [video]="p.zona.video" clave="punto" [(activo)]="videoActivo" />
+              <p class="punto__descripcion">{{ p.zona.porQue }}</p>
+              <span class="permiso permiso--{{ permisos[p.zona.permiso].tono }}">{{ permisos[p.zona.permiso].etiqueta }}</span>
+              <p class="punto__condiciones"><b>Antes de ir:</b> {{ p.zona.condiciones }}</p>
+              <p class="punto__nota">
+                Es un área aproximada (unos {{ p.zona.radioKm }} km a la redonda), no un punto de pernocta concreto.
+                <a [href]="p.zona.fuente.url" target="_blank" rel="noopener">{{ p.zona.fuente.titulo }}</a>
+              </p>
+            }
+            @if (distanciaATi(coordsPunto(p)); as aTi) {
+              <p class="a-ti"><span class="a-ti__punto" aria-hidden="true"></span>Está {{ aTi }} en línea recta</p>
+            }
+            <app-prevision [coords]="coordsPunto(p)" [lugar]="nombrePunto(p)" />
+            <div class="punto__cerca">
+              <span class="punto__cerca-titulo">{{ p.tipo === 'vivac' ? 'Zona propuesta para' : 'Base para' }}</span>
+              <div class="punto__destinos">
+                @for (d of cercaDelPunto(); track d.id) {
+                  <button
+                    type="button"
+                    class="punto__destino"
+                    [class.punto__destino--activo]="d === s"
+                    [attr.aria-pressed]="d === s"
+                    [style.--c]="motivos[d.motivo].color"
+                    (click)="verCercano(d)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="motivos[d.motivo].icono" /></svg>
+                    {{ d.nombre }} <small>· {{ kmDesdePunto(d) }} km</small>
+                  </button>
+                }
+              </div>
+            </div>
+          </section>
+          <p class="punto__separador">
+            <span>{{ etiquetaCercania(s) }} · a {{ kmDesdePunto(s) }} km en línea recta</span>
+          </p>
+        }
+        <article class="ficha" [class.ficha--bajo-punto]="!!punto()">
+          @if (!punto()) {
+            <button type="button" class="volver" (click)="cerrar()">← Volver a los destinos</button>
+          }
+
+          <div class="ficha__cabecera">
+            <span class="insignia" [class.insignia--estrellas]="s.motivo === 'estrellas'" [style.--c]="motivos[s.motivo].color">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="motivos[s.motivo].icono" /></svg>
+            </span>
+            <div>
+              <span class="etiqueta" [style.--c]="motivos[s.motivo].color">{{ motivos[s.motivo].etiqueta }}</span>
+              <h2>{{ s.nombre }}</h2>
+            </div>
+          </div>
+          <p class="ficha__lema">{{ s.lema }}</p>
+          <p class="ficha__lugar">{{ s.municipio }} · {{ s.comarca }} · {{ s.provincia }}</p>
+          @if (distanciaATi(s.coords); as aTi) {
+            <p class="a-ti"><span class="a-ti__punto" aria-hidden="true"></span>Está {{ aTi }} en línea recta</p>
+          }
+          <p class="ficha__espacio">{{ s.espacio }}</p>
+
+          <app-video-corto [video]="s.video" clave="ficha" [(activo)]="videoActivo" />
+
+          <h3>Por qué merece la pena</h3>
+          <p class="ficha__descripcion">{{ s.porQue }}</p>
+
+          @if (!punto()) {
+            <app-prevision [coords]="s.coords" [lugar]="s.nombre" />
+          }
+
+          <h3>Dónde dormir</h3>
+          <ul class="dormir">
+            @for (d of s.dormir; track $index) {
+              <li class="dormir__opcion dormir__opcion--{{ d.tipo }} dormir__opcion--{{ permisos[d.permiso].tono }}">
+                <span class="dormir__icono" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path [attr.d]="iconosPernocta[d.tipo]" /></svg>
+                </span>
+                <div>
+                  <span class="dormir__tipo">{{ d.tipo === 'vivac' ? 'Zona de vivac' : etiquetaPernocta(d.tipo) }}</span>
+                  <strong>{{ nombrePernocta(d) }}</strong>
+                  <span class="permiso permiso--{{ permisos[d.permiso].tono }}">{{ permisos[d.permiso].etiqueta }}</span>
+                  @if (camping(d.camping); as c) {
+                    <p>{{ c.descripcion }}</p>
+                    <p class="dormir__contexto">{{ d.detalle }}</p>
+                    <button type="button" class="dormir__ver" (click)="seleccionarPunto(puntoCamping(c), s)">Ver el camping →</button>
+                  } @else if (refugio(d.refugio); as r) {
+                    <p>{{ r.descripcion }}</p>
+                    <p class="dormir__contexto">{{ d.detalle }}</p>
+                    <p class="dormir__zona"><b>Antes de ir:</b> {{ r.condiciones }}</p>
+                    <button type="button" class="dormir__ver" (click)="seleccionarPunto(puntoRefugio(r), s)">Ver el refugio →</button>
+                  } @else {
+                    <p>{{ d.detalle }}</p>
+                  }
+                  @if (zona(d.zona); as z) {
+                    <p class="dormir__zona"><b>Por qué merece la noche:</b> {{ z.porQue }}</p>
+                    @if (z.condiciones !== d.detalle) {
+                      <p class="dormir__zona"><b>Condiciones:</b> {{ z.condiciones }}</p>
+                    }
+                    <a class="dormir__fuente" [href]="z.fuente.url" target="_blank" rel="noopener">{{ z.fuente.titulo }}</a>
+                    <button type="button" class="dormir__ver" (click)="seleccionarPunto(puntoZona(z), s)">Ver la zona de vivac →</button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+
+          <h3>Rutas</h3>
+          <ol class="rutas">
+            @for (r of s.rutas; track r.nombre; let i = $index) {
+              <li class="ruta">
+                <div class="ruta__cabecera">
+                  <span class="ruta__numero">{{ i + 1 }}</span>
+                  <strong>{{ r.nombre }}</strong>
+                </div>
+                <ul class="ruta__datos">
+                  <li class="ruta__dificultad ruta__dificultad--{{ claseDificultad(r.dificultad) }}">{{ r.dificultad }}</li>
+                  <li>{{ r.trazado }}</li>
+                  @if (r.distancia) {
+                    <li><span>Distancia</span> {{ r.distancia }}</li>
+                  }
+                  @if (r.desnivel) {
+                    <li><span>Desnivel</span> +{{ r.desnivel }}</li>
+                  }
+                  @if (r.duracion) {
+                    <li><span>Tiempo</span> {{ r.duracion }}</li>
+                  }
+                </ul>
+                <p>{{ r.descripcion }}</p>
+                <a class="ruta__fuente" [href]="r.fuente.url" target="_blank" rel="noopener">Fuente: {{ r.fuente.titulo }}</a>
+              </li>
+            }
+          </ol>
+
+          <dl class="datos">
+            <div><dt>Campamento base</dt><dd>{{ s.base }}</dd></div>
+            <div><dt>Mejor época</dt><dd>{{ s.mejorEpoca }}</dd></div>
+          </dl>
+
+          <h3>Recomendaciones</h3>
+          <ul class="consejos">
+            @for (c of s.consejos; track c) {
+              <li>{{ c }}</li>
+            }
+          </ul>
+
+          <a class="boton boton--principal boton--ancho" [href]="urlComoLlegar(s.coords)" target="_blank" rel="noopener">
+            Cómo llegar a {{ s.nombre }}
+          </a>
+
+          <h3>Fuentes</h3>
+          <ul class="fuentes-lista">
+            @for (f of s.fuentes; track f.url) {
+              <li><a [href]="f.url" target="_blank" rel="noopener">{{ f.titulo }}</a></li>
+            }
+          </ul>
+        </article>
+
+        <!-- Acciones flotantes: siempre a mano mientras se lee la ficha -->
+        @if (destinoFlotante(); as f) {
+          <nav class="flotantes" aria-label="Acciones rápidas">
+            <button type="button" class="flotante" (click)="irAlTiempo()" [title]="'Ver el tiempo en ' + f.nombre">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.2" />
+                <path d="M9 2v1.4M3 8h1.4M4.8 3.8l1 1M13.2 3.8l-1 1M7.5 20h9.5a3.8 3.8 0 0 0 0-7.6 5 5 0 0 0-9.6 1.4A3.1 3.1 0 0 0 7.5 20Z" />
+              </svg>
+              Tiempo
+            </button>
+            <a
+              class="flotante flotante--principal"
+              [href]="urlComoLlegar(f.coords)"
+              target="_blank"
+              rel="noopener"
+              [title]="'Abrir en Google Maps la ruta hasta ' + f.nombre"
+              [attr.aria-label]="'Cómo llegar a ' + f.nombre + ' (Google Maps, se abre en otra pestaña)'"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 21l-9-4.2L3 21 12 2.5Z" /></svg>
+              Cómo llegar
+            </a>
+          </nav>
+        }
+      } @else {
+        <p class="contador">{{ destinosFiltrados().length }} destinos</p>
+        @for (g of grupos(); track g.provincia) {
+          <section class="grupo-provincia">
+            <h3 class="grupo-provincia__titulo"><span>{{ g.provincia }}</span><small>{{ g.destinos.length }}</small></h3>
+            <ul class="listado">
+              @for (s of g.destinos; track s.id) {
+                <li>
+                  <button type="button" class="tarjeta" [class.tarjeta--estrellas]="s.motivo === 'estrellas'" (click)="seleccionar(s)">
+                    <span class="tarjeta__imagen">
+                      <img [src]="miniatura(s)" [alt]="''" loading="lazy" />
+                      <span class="tarjeta__play" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
+                      </span>
+                    </span>
+                    <span class="tarjeta__cuerpo">
+                      <span class="tarjeta__tipo" [style.--c]="motivos[s.motivo].color">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="motivos[s.motivo].icono" /></svg>
+                        {{ motivos[s.motivo].corta }}
+                      </span>
+                      <strong>{{ s.nombre }}</strong>
+                      <span class="tarjeta__resumen">{{ s.lema }}</span>
+                      <span class="tarjeta__meta">
+                        @if (campingsDe(s).length) {
+                          <span class="meta--camping">{{ campingsDe(s).length }} {{ campingsDe(s).length === 1 ? 'camping' : 'campings' }}</span>
+                        }
+                        @if (refugiosDe(s).length) {
+                          <span class="meta--refugio">Refugio libre</span>
+                        }
+                        @if (zona(vivacDe(s)?.zona); as z) {
+                          <span class="meta--vivac">Vivac: {{ z.nombre }}</span>
+                        }
+                        <span>{{ s.rutas.length }} rutas</span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <div class="vacio">
+            <p>No hay destinos que coincidan con los filtros seleccionados.</p>
+            <button type="button" class="boton boton--principal" (click)="restablecer()">Restablecer filtros</button>
+          </div>
+        }
+      }
+    </aside>
+
+    <div class="mapa-marco">
+      <app-mapa
+        [destinos]="destinosFiltrados()"
+        [seleccionado]="seleccionado()"
+        [punto]="punto()"
+        [capas]="capas()"
+        (seleccionarDestino)="seleccionar($event)"
+        (seleccionarPunto)="seleccionarPunto($event)"
+        (vaciar)="vaciarSeleccion()"
+        (ubicacion)="miUbicacion.set($event)"
+      />
+      <div class="leyenda">
+        <span>
+          <i [style.--c]="colorCamping"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.camping" /></svg></i>
+          Camping
+        </span>
+        <span>
+          <i [style.--c]="colorRefugio"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.refugio" /></svg></i>
+          Refugio libre
+        </span>
+        <span>
+          <i class="leyenda__vivac" [style.--c]="colorVivac"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconosPernocta.vivac" /></svg></i>
+          Zona de vivac
+        </span>
+        @if (miUbicacion()) {
+          <span><i class="leyenda__yo" aria-hidden="true"></i>Tu ubicación</span>
+        }
+        <span class="leyenda__separador">Parajes</span>
+        @for (m of motivosLista; track m) {
+          <span>
+            <i [style.--c]="motivos[m].color"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="motivos[m].icono" /></svg></i>
+            {{ motivos[m].corta }}
+          </span>
+        }
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="vivac" id="vivac">
+  <div class="contenedor">
+    <p class="antetitulo antetitulo--oscuro">Dormir al raso</p>
+    <h2>Sierras donde hacer vivac y que merecen la noche</h2>
+    <p class="vivac__intro">
+      No hace falta un punto exacto: estas son las sierras donde se puede dormir al raso cumpliendo la ley y donde la
+      noche merece la pena. En el mapa aparecen como áreas aproximadas. Cada una indica qué hay que hacer antes de ir.
+    </p>
+    <ul class="zonas">
+      @for (z of zonasVivac; track z.id) {
+        <li class="zona">
+          <div class="zona__cabecera">
+            <span class="dormir__icono" [style.--tono]="colorVivac" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path [attr.d]="iconosPernocta.vivac" /></svg>
+            </span>
+            <div>
+              <span class="dormir__tipo">{{ z.comunidad }}</span>
+              <h3>{{ z.nombre }}</h3>
+            </div>
+          </div>
+          <span class="permiso permiso--{{ permisos[z.permiso].tono }}">{{ permisos[z.permiso].etiqueta }}</span>
+          <p>{{ z.porQue }}</p>
+          <p class="zona__condiciones">{{ z.condiciones }}</p>
+          <div class="zona__destinos">
+            @for (d of destinosDeZona(z); track d.id) {
+              <button type="button" class="zona__destino" (click)="abrir(d)">
+                {{ d.nombre }} →
+              </button>
+            }
+          </div>
+          <div class="zona__pie">
+            <a class="zona__fuente" [href]="z.fuente.url" target="_blank" rel="noopener">{{ z.fuente.titulo }}</a>
+            <button type="button" class="zona__ver" (click)="verPunto(puntoZona(z))">Ver en el mapa</button>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<section class="estrellas" id="estrellas">
+  <div class="estrellas__cielo" aria-hidden="true"></div>
+  <div class="contenedor estrellas__interior">
+    <div class="estrellas__texto">
+      <p class="antetitulo">Destino destacado · Cielo nocturno</p>
+      <h2>Inazares, el mejor cielo<br />de la Región de Murcia</h2>
+      <p>
+        A unos 1.350 metros de altitud, a los pies de Revolcadores, el techo de la región, esta pequeña pedanía de
+        Moratalla apenas tiene contaminación lumínica. De día se sube al Pico del Obispo; de noche, la Vía Láctea cruza
+        el cielo de lado a lado.
+      </p>
+      <ul class="estrellas__datos">
+        <li><strong>≈1.350 m</strong><span>altitud</span></li>
+        <li><strong>Luna nueva</strong><span>mejor momento</span></li>
+        <li><strong>PR-MU 105</strong><span>ruta al techo de Murcia</span></li>
+      </ul>
+      <button type="button" class="boton boton--dorado" (click)="verInazares()">Ver Inazares y sus rutas</button>
+    </div>
+    <div class="estrellas__video">
+      <app-video-corto [video]="inazares.video" clave="estrellas" [(activo)]="videoActivo" />
+    </div>
+  </div>
+</section>
+
+<section class="normativa" id="normativa">
+  <div class="contenedor">
+    <p class="antetitulo antetitulo--oscuro">Normativa</p>
+    <h2>¿Se puede hacer vivac en cualquier sitio?</h2>
+    <p class="normativa__intro">
+      No. Dormir al raso, sin tienda, es más discreto que acampar, pero no es libre: depende de la comunidad, de si el
+      lugar es un espacio protegido y de quién es el terreno. Por eso cada destino indica, para cada opción de dormir,
+      si basta con reservar, si necesita un trámite previo o si no está permitido.
+    </p>
+
+    <ul class="normas">
+      @for (n of normasGenerales; track n.texto) {
+        <li>
+          {{ n.texto }}
+          @if (n.fuente) {
+            <a [href]="n.fuente.url" target="_blank" rel="noopener">{{ n.fuente.titulo }}</a>
+          }
+        </li>
+      }
+    </ul>
+
+    <h3 class="normativa__sub">Vivac y hamaca en cada comunidad</h3>
+    <div class="tabla-ley" role="table" aria-label="Normativa de vivac y hamaca por comunidad">
+      <div class="tabla-ley__fila tabla-ley__cabecera" role="row">
+        <span role="columnheader">Comunidad</span>
+        <span role="columnheader">Vivac</span>
+        <span role="columnheader">Hamaca</span>
+        <span role="columnheader">En resumen</span>
+      </div>
+      @for (n of normativaComunidades; track n.comunidad) {
+        <div class="tabla-ley__fila" role="row">
+          <strong role="cell">{{ n.comunidad }}</strong>
+          <span role="cell" data-etiqueta="Vivac">{{ n.vivac }}</span>
+          <span role="cell" data-etiqueta="Hamaca" [class.prohibido]="n.hamaca === 'Prohibida'">{{ n.hamaca }}</span>
+          <span role="cell" class="tabla-ley__resumen">
+            {{ n.resumen }}
+            <a [href]="n.fuente.url" target="_blank" rel="noopener">{{ n.fuente.titulo }}</a>
+          </span>
+        </div>
+      }
+    </div>
+    <p class="nota-legal">
+      Resumen orientativo elaborado a partir de fuentes oficiales y divulgativas. La normativa cambia y cada espacio protegido
+      puede tener reglas propias: confirma siempre con el organismo gestor antes de pernoctar.
+    </p>
+  </div>
+</section>
+
+<footer class="pie" id="fuentes">
+  <div class="contenedor pie__interior">
+    <div>
+      <strong>campTravel</strong>
+      <p>
+        Rutas tomadas de los folletos oficiales de la Red de Senderos Naturales de la Región de Murcia y de guías de
+        senderismo citadas en cada ficha. Los vídeos pertenecen a sus autores y se muestran desde YouTube. Distancias y
+        tiempos son orientativos: consulta el estado de los senderos, la meteorología y las condiciones de cada camping
+        antes de salir.
+      </p>
+    </div>
+    <div>
+      <strong>Fuentes principales</strong>
+      <ul>
+        <li><a href="https://murcianatural.carm.es/web/guest/zonas-de-acampada" target="_blank" rel="noopener">Murcia Natural · Zonas de acampada</a></li>
+        <li><a href="https://nexo.carm.es/nexo/senderos/documentos/FOLLETO_145.pdf" target="_blank" rel="noopener">CARM · Red de Senderos Naturales</a></li>
+        <li><a href="https://www.murciaturistica.es/en/freshwater_beaches" target="_blank" rel="noopener">Turismo Región de Murcia</a></li>
+        <li><a href="https://www.juntadeandalucia.es/medioambiente/portal/servicios/servicio-informacion-atencion-ciudadania/preguntas-frecuentes/espacios-protegidos" target="_blank" rel="noopener">Junta de Andalucía · Espacios protegidos</a></li>
+        <li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-1988-18762" target="_blank" rel="noopener">BOE · Ley de Costas</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="pie__legal">© {{ anio }} · Mapa: © OpenStreetMap, OpenTopoMap, Esri · Vídeos: YouTube</p>
+</footer>
